@@ -1,4 +1,4 @@
-# Python
+# Python cache
 __pycache__/
 *.py[cod]
 *.pyo
@@ -13,12 +13,33 @@ env/
 # OS-specific
 .DS_Store
 
-# Local developer notes (not pushed to GitHub)
+# Local developer notes
 dev-notes.md
 
-# Ignore all CSVs except fake example data
+# -----------------------------------------------------------------------------
+# CSV Handling
+# -----------------------------------------------------------------------------
+# Ignore ALL CSVs by default (real bank statements + generated outputs)
 *.csv
+
+# But DO NOT ignore example data
 !example_data/
 !example_data/*.csv
 
+# Allow config files if you ever switch to JSON/CSV configs
+!*.json
 
+# -----------------------------------------------------------------------------
+# Generated Outputs: keep these ignored
+# -----------------------------------------------------------------------------
+# Cleaned payments
+*_payments.csv
+
+# Borrower summaries
+*_summary.csv
+
+# Alerts (expected vs actual)
+*_alerts.csv
+
+# Raw statements (default naming pattern)
+statement_*.csv
