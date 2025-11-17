@@ -1,0 +1,33 @@
+{
+    "version": 1,
+    "min_amount_default": 150.0,
+  
+    "borrowers": [
+      {
+        "name": "BorrowerA",
+        "match_substrings": ["700001"],
+        "match_amounts": [574.56],
+        "tags": ["example", "synthetic"],
+        "notes": "Example synthetic borrower used in README.",
+        "expected_monthly_payment": {
+          "amount": 574.56,
+          "day_of_month": 5
+        }
+      },
+      {
+        "name": "BorrowerB",
+        "match_substrings": ["02525"],
+        "match_amounts": [],
+        "tags": ["example"],
+        "notes": "Substring-only borrower."
+      },
+      {
+        "name": "BorrowerC",
+        "match_substrings": [],
+        "match_amounts": [916.67],
+        "tags": ["example"],
+        "notes": "Amount-only borrower."
+      }
+    ]
+  }
+  

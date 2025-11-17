@@ -1,108 +1,228 @@
 # Bank Statement Transaction Parser
 
-A lightweight Python utility that processes raw bank-statement CSV files, normalizes transaction names, filters transactions based on configurable rules, and outputs a clean, analysis-ready dataset.
+A modular, configurable Python tool that processes raw bank-statement CSV files, normalizes borrower/payment data, and generates clean outputs for monthly reconciliation.
 
-This tool was designed to automate monthly reconciliation of recurring payments. It supports configurable name-mapping rules, optional amount thresholds, and flexible input/output paths.
+This project is designed to support a real hard-money lending portfolio while remaining completely generic, resume-safe, and easy to extend.
 
-## Features
+It provides:
 
-- Processes raw CSV bank-statement exports (no header row required)
-- Filters transactions by a configurable minimum amount (default: 150.00)
-- Normalizes payer/transaction names using:
-  - Substring-based matching rules
-  - Exact-amount matching rules
-- Sorts results by date and amount
-- Exports a clean CSV file ready for analysis or import into other tools
-- Provides a simple command-line interface (CLI)
+- Config-driven borrower matching  
+- Name normalization and fixed-amount detection  
+- Expected-vs-actual payment alerts  
+- Monthly borrower summaries  
+- Clean CSV outputs  
+- A professional CLI interface  
+
+All real data remains local and private — only synthetic examples are included.
+
+---
+
+## Features Overview
+
+### 1. Config-Driven Borrower Rules
+
+Borrowers are defined in `loans_config.json` with:
+
+- Borrower name  
+- Substring match rules  
+- Exact-amount match rules  
+- Optional tags and notes  
+- Expected monthly payment (amount + due date)
+
+### 2. Modular Architecture
+
+Each part of the system lives in its own module:
+
+    parsing.py        -> CSV loading, cleaning, filtering
+    matching.py       -> Borrower name normalization
+    reporting.py      -> Summaries, alerts, CLI formatting
+    config_loader.py  -> Load and validate JSON config
+    investments.py    -> CLI entry point / orchestrator
+
+### 3. Multi-File Reporting Output
+
+Each run produces up to three files:
+
+| Output File                     | Description                               |
+|---------------------------------|-------------------------------------------|
+| `<month>_payments.csv`          | Clean, normalized transaction-level data  |
+| `<month>_payments_summary.csv`  | Totals per borrower (amount + count)      |
+| `<month>_payments_alerts.csv`   | Expected-vs-actual payment analysis       |
+
+All amounts are dollar-formatted with two decimals.
+
+### 4. CLI Color Output (ANSI)
+
+Readable, color-coded borrower status indicators:
+
+- Green `✓` OK  
+- Yellow `!` SHORT  
+- Red `✗` MISSING  
+
+Example console output:
+
+    Borrower Payment Status:
+      ! BorrowerA: SHORT (expected $574.56, actual $366.62, variance -$207.94)
+
+    Portfolio Summary:
+      Total payments received: $2,832.12
+      Borrowers who paid (with expectations): 1/1 (100.0%)
+
+---
 
 ## Project Structure
 
-.
-├── example_data/              # Synthetic example CSVs (safe for GitHub)
-│   ├── sample_august.csv
-│   └── sample_september.csv
-├── investments.py             # Main script
-├── requirements.txt
-└── README.md
+    .
+    ├── example_data/
+    │   ├── sample_august.csv
+    │   └── sample_september.csv
+    ├── loans_config.json        # Borrower rules and expected payments
+    ├── parsing.py               # CSV loading and filtering
+    ├── matching.py              # Name normalization
+    ├── reporting.py             # Summaries, alerts, CLI formatting
+    ├── config_loader.py         # Config loading and rule building
+    ├── investments.py           # Main CLI interface
+    ├── requirements.txt
+    └── README.md
 
-Real bank-statement CSV files should **not** be committed to the repository. Only synthetic example CSVs are included for demonstration and testing.
+Real bank CSVs must remain private and are ignored via `.gitignore`.
+
+---
 
 ## Installation
 
-### 1. Clone the repository
-git clone https://github.com/JTH10/Accnt_Tracker.git
-cd Accnt_Tracker
+1. Clone the repository:
 
-### 2. (Optional) Create and activate a virtual environment
-python -m venv .venv
-source .venv/bin/activate   # macOS / Linux
-.venv\Scripts\activate      # Windows
+        git clone https://github.com/JTH10/Accnt_Tracker.git
+        cd Accnt_Tracker
 
-### 3. Install dependencies
-pip install -r requirements.txt
+2. (Optional) Create and activate a virtual environment:
+
+        python -m venv .venv
+        source .venv/bin/activate      # macOS / Linux
+        .venv\Scripts\activate         # Windows
+
+3. Install dependencies:
+
+        pip install -r requirements.txt
+
+---
 
 ## Usage
 
-### Using synthetic example data (recommended for first-time users)
+### Using example data (recommended for first-time users)
 
-python investments.py --input example_data/sample_august.csv --output august_payments.csv
+Run:
+
+    python investments.py --input example_data/sample_august.csv --output august_payments.csv
 
 This will:
-- Read a synthetic example CSV
-- Filter transactions with `Amount >= 150`
-- Normalize names based on rules in the script
-- Sort by date and amount
-- Output `august_payments.csv`
 
-### Using your own bank-statement CSVs (local use only)
+- Load the sample CSV  
+- Apply config-driven rules  
+- Filter by minimum amount (default 150.00)  
+- Normalize borrower names  
+- Export:
 
-Place your real CSV in the project root and run:
+  - `august_payments.csv`  
+  - `august_payments_summary.csv`  
+  - `august_payments_alerts.csv`  
 
-python investments.py --month august
+### Using your own bank statement
+
+Place your real CSV in the project root as:
+
+    statement_<month>.csv
+
+Then run:
+
+    python investments.py --month august
 
 Default behavior:
-- Input:  statement_august.csv
-- Output: august_payments.csv
 
-Real CSV files are ignored by `.gitignore` and will never be committed.
+- Input → `statement_<month>.csv`  
+- Output → `<month>_payments.csv`  
+- Summary and alerts generated automatically  
 
-## Command-line Options
+Real data remains private and local.
 
-Option | Description
--------|-------------
-`--month <name>`      | Used for default naming (`statement_<month>.csv`). Default: august
-`--input <path>`      | Explicit input CSV path
-`--output <path>`     | Explicit output CSV path
-`--min-amount <amt>`  | Minimum amount filter. Default: 150.00
+---
+
+## Command-Line Options
+
+| Option                | Description                                              |
+|-----------------------|----------------------------------------------------------|
+| `--month <name>`      | Used for default naming (`statement_<month>.csv`)       |
+| `--input <path>`      | Explicit CSV input path                                  |
+| `--output <path>`     | Explicit CSV output path                                 |
+| `--config <path>`     | Path to borrower config (`loans_config.json`)           |
+| `--min-amount <amt>`  | Minimum payment amount (overrides config default)        |
+| `--summary-output`    | Custom output path for summary CSV                       |
+| `--alerts-output`     | Custom output path for alerts CSV                        |
 
 Examples:
-python investments.py --month september
-python investments.py --input data/raw.csv --output cleaned.csv
-python investments.py --min-amount 200
 
-## Customizing Name Rules
+    python investments.py --month september
+    python investments.py --input bank_raw.csv --output cleaned.csv
+    python investments.py --min-amount 200
 
-Two dictionaries at the top of `investments.py` control how names are normalized:
+---
 
-NAME_SUBSTRING_RULES = {
-    "700001": "BorrowerA",
-    "02525": "BorrowerB",
-}
+## Borrower Configuration (`loans_config.json`)
 
-AMOUNT_RULES = {
-    574.56: "BorrowerC",
-    916.67: "BorrowerD",
-}
+Borrowers, rules, and expected payments are defined in JSON. Example:
 
-Adjust or extend these rules to match new transaction patterns or recurring payments.
+    {
+      "version": 1,
+      "min_amount_default": 150.0,
+      "borrowers": [
+        {
+          "name": "BorrowerA",
+          "match_substrings": ["700001"],
+          "match_amounts": [574.56],
+          "expected_monthly_payment": {
+            "amount": 574.56,
+            "day_of_month": 5
+          },
+          "tags": ["example"],
+          "notes": "Synthetic demo borrower"
+        }
+      ]
+    }
 
-## Example Data
+This makes the tool future-proof — you can add or remove deals without touching Python code.
 
-The `example_data/` directory contains synthetic CSVs that mimic the structure of real bank statements. These are safe to publish and allow others to run the script without access to real financial data.
+---
 
-## Future Improvements
+## Example Output Files
 
-- Load normalization rules from a JSON or YAML config file
-- Add reporting (totals by payer, monthly summaries)
-- Add unit tests
-- Package as an installable CLI tool
+### 1. Detailed Payments (`august_payments.csv`)
+
+Example schema:
+
+| Name       | Amount  | Date       |
+|------------|---------|-----------|
+| BorrowerA  | 366.62  | 2024-08-05 |
+| BorrowerA  | 208.94  | 2024-08-06 |
+
+### 2. Summary (`august_payments_summary.csv`)
+
+| Name       | TotalAmount | PaymentCount |
+|------------|-------------|--------------|
+| BorrowerA  | $575.56     | 2            |
+
+### 3. Alerts (`august_payments_alerts.csv`)
+
+| Name       | ExpectedAmount | ActualAmount | Variance  | Status |
+|------------|----------------|--------------|-----------|--------|
+| BorrowerA  | $574.56        | $366.62      | -$207.94  | SHORT  |
+
+---
+
+## Future Enhancements
+
+- Auto-detect month and year from input filenames  
+- Add date parsing and validation  
+- Add unit tests  
+- Package as an installable CLI tool  
+- Create PDF or web-based monthly portfolio reports  
